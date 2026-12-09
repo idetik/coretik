@@ -1097,6 +1097,41 @@ $container['mailer'] = fn ($container) => (new Mailer(fn () => $container->get('
 
 Bigger catalogs extend `MailCatalog`: `register()` declares the entries (called once, on first use), `context()` and `contextFields()` choose the samples; pass the instance to `viewer()`, or to `new Viewer()` yourself.
 
+##### Mails found automatically
+
+No sample builder to write: put a `#[CatalogEntry]` attribute on the mail classes, and let the catalog find them in their directory (PSR-4).
+
+```php
+use Coretik\Services\Email\Viewer\{CatalogEntry, MailCatalog, SampleMail};
+
+#[CatalogEntry('Mot de passe modifié', group: 'Compte', description: 'Alerte de sécurité.', trigger: 'Automatique : changement de mot de passe')]
+class PasswordChanged extends Mail
+{
+    public function __construct(protected \WP_User $user) {}   // Sample: the WP_User of the context
+    …
+}
+
+#[CatalogEntry('Confirmation', group: 'Commandes')]
+class OrderConfirmation extends Mail implements SampleMail
+{
+    // Arguments the context cannot give (fake link, sample never saved…): null, preview unavailable
+    public static function sample(array $context): ?static
+    {
+        return ($order = Order::latest()) ? new static($order, 'https://example.org/#apercu') : null;
+    }
+    …
+}
+
+$container['mailer'] = fn ($container) => (new Mailer(fn () => $container->get('email')))
+    ->viewer(fn (MailCatalog $catalog) => $catalog
+        ->discover(get_theme_file_path('src/Mails'), 'App\Mails')       // Scanned on the viewer page only
+        ->group('Divers')->addMail(LegacyMail::class));                 // One class, attribute optional
+```
+
+- `discover()` lists the concrete `Mail` classes of the directory with the attribute, in the order of their paths, after the entries already added. Key from the path under the namespace (`Account\PasswordReset` => `account.password_reset`), or the `key` of the attribute. Label from the class name without `label`, group of the catalog when `discover()` is called without `group`.
+- Sample: `SampleMail::sample($context)` when the class implements it, otherwise the constructor arguments taken from the context (`MailCatalog::autowire()`): the value of the same name when its type fits, otherwise the first object of the context of the parameter class, otherwise the default value, or `null` when nullable. A required argument missing: preview unavailable for this context.
+- The default context is `['user' => current user]`: mails built from a `WP_User` need nothing more. Give the other samples with `withContext()` (`['order' => …]`), or extend `MailCatalog`.
+
 ## Testing
 
 coretik ships an integration testing kit (`Coretik\Testing`) for the projects: the WordPress test suite loads the theme and its plugins in a MySQL database emptied at each run, each test runs in a transaction rolled back afterwards. Unit tests (no WordPress) stay plain PHPUnit, with [Brain Monkey](https://github.com/Brain-WP/BrainMonkey) to mock the WordPress functions.
