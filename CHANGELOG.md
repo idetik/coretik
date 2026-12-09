@@ -1,3 +1,10 @@
+# [2.4.0](https://github.com/idetik/coretik/compare/v2.3.0...v2.4.0) (2026-12-09)
+
+
+### Features
+
+* **email:** mails found automatically by the emails viewer catalog ([30bc74b](https://github.com/idetik/coretik/commit/30bc74bb7ab98143ad7900950cda00fb3192d21a))
+
 # [2.3.0](https://github.com/idetik/coretik/compare/v2.2.0...v2.3.0) (2026-11-26)
 
 
