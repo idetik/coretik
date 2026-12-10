@@ -21,8 +21,9 @@ composer test:integration
 # Static analysis
 composer phpstan
 
-# Forms scripts (node:test + jsdom)
+# Forms scripts (node:test + jsdom), then rebuild the prebuilt bundle after a change of the scripts
 npm ci && npm run test:js
+npm run build:forms # src/Services/Forms/dist/forms.min.js, committed: a test fails when it is outdated
 ```
 
 The database settings can be changed with the `WP_TESTS_DB_HOST`, `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER` and `WP_TESTS_DB_PASSWORD` environment variables.
@@ -752,7 +753,43 @@ Hooks: `coretik/forms/tunnel/valid_step_submitted`, `coretik/forms/tunnel/valid_
 
 #### Scripts
 
-Coretik is installed in `vendor/`, often out of the web root (Bedrock): the scripts are not enqueued by Coretik but imported from the theme build (rollup, vite, webpack…), which transpiles, bundles and lets the theme extend the classes. Nothing is loaded unless imported.
+Coretik is installed in `vendor/`, often out of the web root (Bedrock). Two ways to load the scripts, **use only one**: both would initialize each form twice.
+
+##### Prebuilt bundle, enqueued by Coretik
+
+For a theme without build of these scripts. Coretik ships `src/Services/Forms/dist/forms.min.js` (the `window.CoretikForms` global), published into the theme by Composer. In the `composer.json` of the project:
+
+```json
+"scripts": {
+    "post-install-cmd": ["Coretik\\Composer\\Assets::publish"],
+    "post-update-cmd": ["Coretik\\Composer\\Assets::publish"]
+},
+"extra": {
+    "coretik": { "assets-dir": "web/app/themes/my-theme/dist/coretik" }
+}
+```
+
+`assets-dir` is relative to the project root: ignore it in git, it is published again by each `composer install` (deployment included). Then declare the service:
+
+```php
+use Coretik\Services\Forms\Scripts;
+
+$container['forms.scripts'] = fn () => (new Scripts()) // {theme}/dist/coretik by default: new Scripts($dir, $url) otherwise
+    ->configure(['messages' => ['next' => __('Next', 'my-theme'), 'submit' => __('Send', 'my-theme')]]);
+```
+
+The JSON forms and tunnels enqueue the bundle (footer, versioned by its content) when they are rendered, followed by `CoretikForms.configure({ ajaxUrl, messages })` and `CoretikForms.init(document)`: pages without form load nothing. `->autoInit(false)` lets the theme call `init()` itself, `coretik()->get('forms.scripts')->enqueue()` enqueues it on a page rendering its forms otherwise (fetched through AJAX), the `coretik/forms/scripts/settings` filter changes the settings. When the bundle is not published or comes from an older Coretik version, it is printed inline (`_doing_it_wrong` notice with `WP_DEBUG`).
+
+The theme extends it through the global, from a script depending on the `coretik-forms` handle:
+
+```js
+CoretikForms.FieldFactory.register((dom) => dom.matches('[data-field-type="map"]'), class MapField extends CoretikForms.AbstractField {});
+CoretikForms.container.get('form-registration-…').onSuccess((form) => {});
+```
+
+##### Sources imported in the theme build
+
+The theme imports the ES modules in its own build (rollup, vite, webpack…), which transpiles them with its targets and bundles them with its scripts. Do not declare `forms.scripts` then.
 
 ```js
 // rollup: @rollup/plugin-alias { find: '@coretik/forms', replacement: '<root>/vendor/idetik/coretik/src/Services/Forms/scripts/index.js' }
