@@ -1,3 +1,10 @@
+# [2.5.0](https://github.com/idetik/coretik/compare/v2.4.0...v2.5.0) (2026-12-10)
+
+
+### Features
+
+* **forms:** prebuilt forms scripts enqueued by Coretik ([0688f7b](https://github.com/idetik/coretik/commit/0688f7b0e5b1202e6db70d1f4af154830b2b1e67))
+
 # [2.4.0](https://github.com/idetik/coretik/compare/v2.3.0...v2.4.0) (2026-12-09)
 
 
