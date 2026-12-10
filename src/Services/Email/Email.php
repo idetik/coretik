@@ -15,7 +15,7 @@ class Email
     public $subject;
     public $message;
     public $headers = [];
-    public $attachments;
+    public $attachments = [];
 
     protected $templatesDir;
     protected static $css = [];
