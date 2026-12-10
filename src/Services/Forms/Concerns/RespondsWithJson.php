@@ -30,6 +30,12 @@ trait RespondsWithJson
      */
     protected function jsonViewData(array $data = []): array
     {
+        // Prebuilt scripts, when the theme declared the forms.scripts service (Coretik\Services\Forms\Scripts)
+        $app = \coretik();
+        if ($app && $app->has('forms.scripts')) {
+            $app->get('forms.scripts')->enqueue();
+        }
+
         return \array_merge($data, [
             'json_api' => true,
             'uniqid' => $this->uniqid(),
