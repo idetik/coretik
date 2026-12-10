@@ -1,3 +1,10 @@
+## [2.5.1](https://github.com/idetik/coretik/compare/v2.5.0...v2.5.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **email:** attachments default to an empty list ([bb4532c](https://github.com/idetik/coretik/commit/bb4532cedfc344c45a861cb5a97b8cea5903dcaf))
+
 # [2.5.0](https://github.com/idetik/coretik/compare/v2.4.0...v2.5.0) (2026-12-10)
 
 
